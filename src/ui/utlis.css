@@ -1,0 +1,12 @@
+.fancy-btn {
+    background-image: linear-gradient(
+        135deg,
+        #00d372,
+        #56acff 34%,
+        #d87cac 67%
+    ); /* Removed the trailing comma */
+    padding: 0.2vw;
+    border-radius: 100em;
+    max-width: 100%;
+    display: inline-block;
+}

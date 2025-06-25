@@ -1,0 +1,17 @@
+import React from "react";
+import WaterWave from "react-water-wave";
+
+const WaterWaveWrapper = ({ imageUrl, dropRadius, perturbance, resolution, children }) => {
+  return (
+    <WaterWave 
+      imageUrl={imageUrl} 
+      dropRadius={dropRadius} 
+      perturbance={perturbance} 
+      resolution={resolution}
+    >
+      {children}
+    </WaterWave>
+  );
+};
+
+export default WaterWaveWrapper;
