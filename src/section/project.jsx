@@ -19,7 +19,7 @@ function Project() {
       description:
         "Manage files securely. Supports public file sharing, admin analytics, and integrates AI document summarization (coming soon).",
       techStack: ["React.js", "Node.js", "MongoDB", "Multer", "JWT", "Tailwind"],
-      previewLink: "https://yourfileproject.vercel.app",
+      previewLink: "https://workspace-one-theta.vercel.app/",
       status: "done",
     },
     {
@@ -27,7 +27,7 @@ function Project() {
       description:
         "A full-featured Airbnb clone to book stays, list properties, and manage travel plans. Built for scalability and modern UX.",
       techStack: ["Next.js", "Tailwind", "MongoDB", "Prisma", "NextAuth", "Cloudinary"],
-      previewLink: "https://tourplan.vercel.app",
+      previewLink: "https://tourplan-pxg6.onrender.com/",
       status: "done",
     },
     {
