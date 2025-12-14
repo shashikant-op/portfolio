@@ -11,9 +11,10 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.0.5",
+    "aos": "^2.3.4",
     "classname": "^0.0.0",
     "classnames": "^2.5.1",
-    "framer-motion": "^12.4.5",
+    "framer-motion": "^12.23.25",
     "grapheme-splitter": "^1.0.4",
     "link": "^2.1.1",
     "lucide-react": "^0.523.0",

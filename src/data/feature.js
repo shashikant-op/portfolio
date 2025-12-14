@@ -3,7 +3,7 @@ const featureData=[
         title:"socail media video app",
         logo:"",
         tag:"Dec 2023",
-        video:"https://youtu.be/38E3wZOBJ78?si=SHfuvay9cr2AK79e",
+        video:"https://www.youtu.be/38E3wZOBJ78?si=SHfuvay9cr2AK79e",
         link:""
     },
     {

@@ -19,8 +19,17 @@ import Project from "./section/project"
 import About from "./section/about"
 import Footer from "./section/footer"
 import TechStack from "./component/techstack"
+import { useEffect } from "react";
+import AOS from 'aos';
+import 'aos/dist/aos.css';
 function App() {
-
+useEffect(() => {
+  AOS.init({
+    duration: 800, // Animation duration
+    easing: 'ease-out-back', // Elegant easing curve
+    once: true, // Animations only run once
+  });
+}, []);
   return (
     <div className="w-full overflow-x-hidden">
        <AnimatedCursor/>
