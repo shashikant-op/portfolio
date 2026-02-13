@@ -40,7 +40,7 @@ const upcoming = [
 const About = () => {
     
   return (
-    <div>
+    <div className="select-none">
         <div className="ml-4">
         <Heading number={"03"} title1="About" title2="Me" />
         </div>
@@ -58,54 +58,53 @@ const About = () => {
         
         
        
-        <div className="relative  border-gray-700  sm:ml-8 pl-3 space-y-5 ">
-          {timeline.map((item, index) => (
-            <div
-              key={index}
-              className={`relative group transition-all duration-300 ${
-                index % 2 === 0 ? "sm:translate-x-[-30px]" : "sm:translate-x-[30px]"
-              }`}
-            >
-              {/* Circle */}
-              <div className="absolute -left-[1.05rem] top-1.45 w-4 h-4 bg-blue-500 rounded-full border-2 border-white animate-pulse z-10" />
+       <div className="relative border-l border-gray-800 ml-2 sm:ml-8 pl-6 space-y-10">
+  {/* The Main Stem - Thin & Subtle */}
+  <div className="absolute left-0 top-0 bottom-0 w-[1px] bg-gradient-to-b from-blue-500/50 via-gray-800 to-transparent" />
 
-              {/* Bar */}
-              <div className="absolute -left-[0.7rem] top-1.5 w-1 h-full bg-gradient-to-b from-blue-600 to-transparent z-0" />
+  {[...timeline, ...upcoming].map((item, index) => {
+    const isUpcoming = index >= timeline.length;
+    
+    return (
+      <div key={index} className="relative group">
+        {/* The Node - Hollow design for a cleaner look */}
+        <div className={`
+          absolute -left-[30px] top-1 w-4 h-4 rounded-full border-2 z-10 bg-[#0A0A0A] transition-all
+          ${isUpcoming 
+            ? "border-amber-500/50 shadow-[0_0_8px_rgba(245,158,11,0.3)]" 
+            : "border-blue-500 group-hover:border-blue-400"}
+        `} />
 
-              {/* Content */}
-              <div className="bg-[#1A1A1A]/70 border border-[#2b2b2b] backdrop-blur-md rounded-xl p-5 shadow-md">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm text-pink-400 font-bold">{item.year}</span>
-                  <span className="text-white font-semibold">{item.title}</span>
-                </div>
-                <p className="text-sm text-gray-300 leading-relaxed">{item.desc}</p>
-              </div>
-            </div>
-          ))}
-          {upcoming.map((item, index) => (
-            <div
-              key={index}
-              className={`relative group transition-all duration-300 ${
-                index % 2 === 0 ? "sm:translate-x-[-30px]" : "sm:translate-x-[30px]"
-              }`}
-            >
-              {/* Circle */}
-              <div className="absolute -left-[1.05rem] top-1.45 w-4 h-4 bg-red-500 rounded-full border-2 border-white animate-pulse z-10" />
+        <div className="flex flex-col gap-1.5">
+          {/* Header Block - Stacked on Mobile, Row on Desktop */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+            <time className={`
+              text-[9px] uppercase tracking-widest font-bold 
+              ${isUpcoming ? "text-amber-500/80" : "text-blue-500/80"}
+            `}>
+              {item.year}
+            </time>
+            <h4 className="text-[15px] sm:text-lg font-medium text-gray-100 leading-tight">
+              {item.title}
+            </h4>
+          </div>
 
-              {/* Bar */}
-              <div className="absolute -left-[0.7rem] top-1.5 w-1 h-full bg-gradient-to-b from-red-500 to-transparent z-0" />
-
-              {/* Content */}
-              <div className="bg-[#1A1A1A]/70 border border-[#2b2b2b] backdrop-blur-md rounded-xl p-5 shadow-md">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm text-red-500 font-bold">{item.year}</span>
-                  <span className="text-red-500 font-semibold">{item.title}</span>
-                </div>
-                <p className="text-sm text-gray-300 leading-relaxed">{item.desc}</p>
-              </div>
-            </div>
-          ))}
+          {/* Description Block - Reduced padding for Mobile */}
+          <div className="
+            relative p-3 sm:p-5 rounded-lg 
+            bg-[#141414]/40 border border-gray-800/40 
+            group-hover:bg-[#1a1a1a]/60 group-hover:border-gray-700/60 
+            transition-all duration-300
+          ">
+            <p className="text-[13px] sm:text-sm text-gray-400 leading-relaxed font-light">
+              {item.desc}
+            </p>
+          </div>
         </div>
+      </div>
+    );
+  })}
+</div>
       </div>
     </section>
     </div>

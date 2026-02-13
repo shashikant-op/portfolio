@@ -6,7 +6,12 @@ import {ProjectCardComponent }from "../component/project_card";
 function Project() {
   const [showAll, setShowAll] = useState(false);
   
- 
+   const handleClick = () => {
+    if (navigator.vibrate) {
+      navigator.vibrate(40); 
+    }
+  };
+  
 
   const projects = [
     {
@@ -94,7 +99,10 @@ function Project() {
         {/* Show More / Show Less Button */}
         <div className="text-center sm:hidden mt-6">
           <button
-            onClick={() => setShowAll(!showAll)}
+            onClick={() => {
+              setShowAll(!showAll);
+              handleClick();
+            }}
             className="text-white px-6 py-2 border border-white rounded-full hover:bg-white hover:text-black transition-all"
           >
             {showAll ? "Show Less ▲" : "Show More ▼"}
