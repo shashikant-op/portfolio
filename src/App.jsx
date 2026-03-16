@@ -22,6 +22,9 @@ import TechStack from "./component/techstack"
 import { useEffect } from "react";
 import AOS from 'aos';
 import 'aos/dist/aos.css';
+import Task from "./section/task"
+import DBMSRoadmap from "./section/task"
+import DBMSRoadmapLauncher from "./section/taks"
 function App() {
 useEffect(() => {
   AOS.init({
@@ -57,6 +60,9 @@ useEffect(() => {
        </div>
        <div>
         <TechStack/>
+       </div>
+       <div className="select-none">
+        <DBMSRoadmapLauncher/>
        </div>
        <div>
         <Footer/>
