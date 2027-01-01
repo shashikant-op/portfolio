@@ -18,8 +18,17 @@ import Footer from "../section/footer";
 import myimage from "../assets/images/myimages.png";
 
 export default function LettersPage() {
-  const { letters, categories, subscribers, addSubscriber, likedIds, toggleLike } =
-    useLetters();
+  const {
+    letters,
+    categories,
+    subscribers,
+    addSubscriber,
+    likedIds,
+    toggleLike,
+    isAdminLoggedIn,
+    isAdminRevealed,
+  } = useLetters();
+  const showAdminBtn = isAdminLoggedIn || isAdminRevealed;
   const navigate = useNavigate();
   const feedRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -195,13 +204,23 @@ export default function LettersPage() {
                 <p className="text-sm sm:text-base text-gray-300 font-light max-w-lg leading-relaxed">
                   {featuredLetter.subtitle || featuredLetter.excerpt}
                 </p>
-                <div className="pt-3 flex items-center gap-4">
+                <div className="pt-3 flex flex-wrap items-center gap-4">
                   <span className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center group-hover:scale-105 group-hover:translate-x-1 transition-all duration-200 shadow-lg">
                     <ArrowRight className="w-5 h-5" />
                   </span>
                   <span className="text-xs sm:text-sm uppercase tracking-[0.2em] font-semibold text-white">
                     Read the Latest
                   </span>
+                  {isAdminLoggedIn && (
+                    <Link
+                      to={`/admin?edit=${featuredLetter.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-white bg-black/60 hover:bg-black/80 border border-white/20 transition-all"
+                    >
+                      <PenSquare className="w-3.5 h-3.5 text-purple-400" />
+                      Edit
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -363,15 +382,17 @@ export default function LettersPage() {
               <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.6)] p-12 text-center">
                 <p className="text-gray-300 text-base mb-2">No letters found.</p>
                 <p className="text-gray-500 text-sm mb-5">
-                  Try another category or publish a new article from the Admin Dashboard.
+                  Try another category or reset your search filter.
                 </p>
-                <Link
-                  to="/admin"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-purple-500 hover:opacity-90 transition-opacity"
-                >
-                  <PenSquare className="w-4 h-4" />
-                  Open Admin Studio
-                </Link>
+                {showAdminBtn && (
+                  <Link
+                    to="/admin"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-purple-500 hover:opacity-90 transition-opacity"
+                  >
+                    <PenSquare className="w-4 h-4" />
+                    Open Admin Studio
+                  </Link>
+                )}
               </div>
             ) : (
               <div className="divide-y divide-[#2b2b2b]">
@@ -432,6 +453,15 @@ export default function LettersPage() {
                             <MessageSquare className="w-3.5 h-3.5" />
                             {item.comments?.length || 0}
                           </Link>
+                          {isAdminLoggedIn && (
+                            <Link
+                              to={`/admin?edit=${item.id}`}
+                              className="inline-flex items-center gap-1 text-purple-400 hover:text-purple-300 transition-colors"
+                            >
+                              <PenSquare className="w-3.5 h-3.5" />
+                              Edit
+                            </Link>
+                          )}
                         </div>
                       </div>
 
@@ -522,22 +552,26 @@ export default function LettersPage() {
               </div>
             </div>
 
-            {/* Admin Studio Quick Access Card */}
-            <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(20,20,20,0.5)] p-5 flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium text-white">Creator Studio</p>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  Upload or edit articles anytime.
-                </p>
+            {/* Admin Studio Quick Access Card (hidden until unlocked via trigger email or admin login) */}
+            {showAdminBtn && (
+              <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(20,20,20,0.5)] p-5 flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-white">Creator Studio</p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {isAdminLoggedIn
+                      ? "Signed in — upload or edit articles."
+                      : "Sign in to upload or edit articles."}
+                  </p>
+                </div>
+                <Link
+                  to="/admin"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-white bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 transition-all"
+                >
+                  <PenSquare className="w-3.5 h-3.5 text-purple-400" />
+                  Admin
+                </Link>
               </div>
-              <Link
-                to="/admin"
-                className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-white bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 transition-all"
-              >
-                <PenSquare className="w-3.5 h-3.5 text-purple-400" />
-                Admin
-              </Link>
-            </div>
+            )}
           </aside>
         </section>
       </main>

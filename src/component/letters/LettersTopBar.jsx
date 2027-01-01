@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, Share2, Check, ArrowLeft, Shield } from "lucide-react";
+import { useLetters } from "../../context/LettersContext";
 import myimage from "../../assets/images/myimages.png";
 
 export default function LettersTopBar({
@@ -14,6 +15,8 @@ export default function LettersTopBar({
 }) {
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
+  const { isAdminLoggedIn, isAdminRevealed } = useLetters();
+  const showAdminBtn = isAdminLoggedIn || isAdminRevealed;
 
   const handleShare = async () => {
     try {
@@ -100,13 +103,15 @@ export default function LettersTopBar({
               Subscribe
             </button>
           )}
-          <Link
-            to="/admin"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[#2b2b2b] transition-all"
-          >
-            <Shield className="w-3.5 h-3.5 text-purple-400" />
-            <span className="hidden sm:inline">Admin</span>
-          </Link>
+          {showAdminBtn && (
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-gray-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[#2b2b2b] transition-all"
+            >
+              <Shield className="w-3.5 h-3.5 text-purple-400" />
+              <span className="hidden sm:inline">Admin</span>
+            </Link>
+          )}
         </div>
       </div>
     </header>

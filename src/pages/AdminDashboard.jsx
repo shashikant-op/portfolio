@@ -44,7 +44,6 @@ import {
 import MarkdownRenderer from "../component/letters/MarkdownRenderer";
 import myimage from "../assets/images/myimages.png";
 
-const ADMIN_SESSION_KEY = "shashi_admin_unlocked_v1";
 const ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSWORD || "shashi2026";
 
 const EMPTY_FORM = (defaultCategory) => ({
@@ -103,16 +102,12 @@ export default function AdminDashboard() {
     removeCategory,
     importLettersJson,
     resetToDefaults,
+    isAdminLoggedIn: isUnlocked,
+    loginAdmin,
+    logoutAdmin,
   } = useLetters();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [isUnlocked, setIsUnlocked] = useState(() => {
-    try {
-      return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
-    } catch {
-      return false;
-    }
-  });
   const [passcodeInput, setPasscodeInput] = useState("");
   const [authError, setAuthError] = useState("");
 
@@ -200,26 +195,16 @@ export default function AdminDashboard() {
   const handleLogin = (e) => {
     e.preventDefault();
     if (passcodeInput.trim() === ADMIN_PASSCODE) {
-      setIsUnlocked(true);
+      loginAdmin();
       setAuthError("");
-      try {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-      } catch {
-        // Ignore
-      }
     } else {
       setAuthError("Incorrect passcode. Try again.");
     }
   };
 
   const handleLogout = () => {
-    setIsUnlocked(false);
+    logoutAdmin();
     setPasscodeInput("");
-    try {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-    } catch {
-      // Ignore
-    }
   };
 
   const startNewArticle = () => {

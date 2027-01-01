@@ -21,8 +21,14 @@ import myimage from "../assets/images/myimages.png";
 export default function LetterDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { letters, likedIds, toggleLike, addComment, incrementView } =
-    useLetters();
+  const {
+    letters,
+    likedIds,
+    isAdminLoggedIn,
+    toggleLike,
+    addComment,
+    incrementView,
+  } = useLetters();
 
   const [copied, setCopied] = useState(false);
   const [commentAuthor, setCommentAuthor] = useState("");
@@ -188,14 +194,16 @@ export default function LetterDetailPage() {
                   </>
                 )}
               </button>
-              <Link
-                to={`/admin?edit=${letter.id}`}
-                title="Edit in Admin Dashboard"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-white/[0.05] border border-[#2b2b2b] text-gray-300 hover:text-white hover:bg-white/[0.1] transition-all"
-              >
-                <PenSquare className="w-3.5 h-3.5 text-purple-400" />
-                Edit
-              </Link>
+              {isAdminLoggedIn && (
+                <Link
+                  to={`/admin?edit=${letter.id}`}
+                  title="Edit in Admin Dashboard"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-white/[0.05] border border-[#2b2b2b] text-gray-300 hover:text-white hover:bg-white/[0.1] transition-all"
+                >
+                  <PenSquare className="w-3.5 h-3.5 text-purple-400" />
+                  Edit
+                </Link>
+              )}
             </div>
           </div>
         </header>

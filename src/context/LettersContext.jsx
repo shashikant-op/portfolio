@@ -11,6 +11,13 @@ const LETTERS_STORAGE_KEY = "shashi_portfolio_letters_v1";
 const SUBSCRIBERS_STORAGE_KEY = "shashi_portfolio_subscribers_v1";
 const CATEGORIES_STORAGE_KEY = "shashi_portfolio_categories_v1";
 const LIKED_STORAGE_KEY = "shashi_portfolio_liked_v1";
+const ADMIN_SESSION_KEY = "shashi_admin_unlocked_v1";
+const ADMIN_REVEALED_KEY = "shashi_admin_revealed_v1";
+const ADMIN_TRIGGER_EMAIL = (
+  import.meta.env.VITE_ADMIN_EMAIL || "sharmashashikantqwe@gmail.com"
+)
+  .trim()
+  .toLowerCase();
 
 const LettersContext = createContext(null);
 
@@ -38,6 +45,51 @@ export function LettersProvider({ children }) {
   const [likedIds, setLikedIds] = useState(() =>
     safeLoad(LIKED_STORAGE_KEY, [])
   );
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [isAdminRevealed, setIsAdminRevealed] = useState(() => {
+    try {
+      return sessionStorage.getItem(ADMIN_REVEALED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const revealAdmin = () => {
+    setIsAdminRevealed(true);
+    try {
+      sessionStorage.setItem(ADMIN_REVEALED_KEY, "1");
+    } catch {
+      // Ignore
+    }
+  };
+
+  const loginAdmin = () => {
+    setIsAdminLoggedIn(true);
+    setIsAdminRevealed(true);
+    try {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+      sessionStorage.setItem(ADMIN_REVEALED_KEY, "1");
+    } catch {
+      // Ignore
+    }
+  };
+
+  const logoutAdmin = () => {
+    setIsAdminLoggedIn(false);
+    setIsAdminRevealed(false);
+    try {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      sessionStorage.removeItem(ADMIN_REVEALED_KEY);
+    } catch {
+      // Ignore
+    }
+  };
 
   useEffect(() => {
     try {
@@ -214,6 +266,14 @@ export function LettersProvider({ children }) {
     if (!cleaned || !cleaned.includes("@")) {
       return { ok: false, message: "Please enter a valid email address." };
     }
+    if (cleaned === ADMIN_TRIGGER_EMAIL) {
+      revealAdmin();
+      return {
+        ok: true,
+        adminRevealed: true,
+        message: "Admin access revealed — click Admin to sign in.",
+      };
+    }
     if (subscribers.some((s) => s.email.toLowerCase() === cleaned)) {
       return { ok: true, already: true, message: "You are already subscribed." };
     }
@@ -266,6 +326,11 @@ export function LettersProvider({ children }) {
         subscribers,
         categories,
         likedIds,
+        isAdminLoggedIn,
+        isAdminRevealed,
+        revealAdmin,
+        loginAdmin,
+        logoutAdmin,
         addLetter,
         updateLetter,
         deleteLetter,
