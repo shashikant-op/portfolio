@@ -164,58 +164,44 @@ export default function LettersPage() {
             >
               {/* Portfolio-themed ambient gradient backdrop */}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-600/18 via-purple-600/12 to-emerald-500/14" />
-              <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-blue-500/15 blur-3xl" />
+              <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-500/15 blur-3xl" />
               <div className="pointer-events-none absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-purple-500/15 blur-3xl" />
 
-              <div className="relative grid grid-cols-1 md:grid-cols-12 gap-8 items-center p-7 sm:p-10 lg:p-14">
-                {/* Left Copy */}
-                <div className="md:col-span-7 flex flex-col items-start gap-4">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.18em] font-medium bg-white/[0.06] border border-white/10 text-blue-300">
-                    <Sparkles className="w-3 h-3" />
-                    Featured Letter · {featuredLetter.category}
-                  </span>
-                  <h1 className="oswald-400 text-3xl sm:text-4xl lg:text-5xl text-white leading-[1.08] tracking-wide max-w-xl">
-                    {featuredLetter.title}
-                  </h1>
-                  <p className="text-sm sm:text-base text-gray-300 font-light max-w-lg leading-relaxed">
-                    {featuredLetter.subtitle || featuredLetter.excerpt}
-                  </p>
-                  <div className="pt-3 flex items-center gap-4">
-                    <span className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center group-hover:scale-105 group-hover:translate-x-1 transition-all duration-200 shadow-lg">
-                      <ArrowRight className="w-5 h-5" />
-                    </span>
-                    <span className="text-xs sm:text-sm uppercase tracking-[0.2em] font-semibold text-white">
-                      Read the Latest
-                    </span>
-                  </div>
-                </div>
+              {/* Full-height Right Half Background Cover Image */}
+              <div className="relative md:absolute md:inset-y-0 md:right-0 w-full md:w-1/2 h-64 sm:h-72 md:h-full overflow-hidden">
+                {featuredLetter.coverImage ? (
+                  <img
+                    src={featuredLetter.coverImage}
+                    alt={featuredLetter.title}
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-[#0e1222] via-[#1d1233] to-[#0c221b]" />
+                )}
+                {/* Smooth edge blend into the dark card background */}
+                <div className="pointer-events-none hidden md:block absolute inset-0 bg-gradient-to-r from-[#0e0e14] via-[#0e0e14]/35 to-transparent" />
+                <div className="pointer-events-none md:hidden absolute inset-0 bg-gradient-to-t from-[#0e0e14] via-[#0e0e14]/30 to-transparent" />
+              </div>
 
-                {/* Right Editorial Cover Card (matches book visual position in screenshot) */}
-                <div className="md:col-span-5 flex justify-center md:justify-end">
-                  <div className="relative w-52 sm:w-60 lg:w-64 aspect-[3/4] rounded-xl overflow-hidden border border-white/15 shadow-[0_25px_60px_rgba(0,0,0,0.75)] group-hover:-translate-y-1.5 group-hover:rotate-[-1deg] transition-all duration-300 bg-[#0a0a0f]">
-                    {featuredLetter.coverImage ? (
-                      <img
-                        src={featuredLetter.coverImage}
-                        alt={featuredLetter.title}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col justify-between p-5 bg-gradient-to-br from-[#0e1222] to-[#1d1233]">
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-blue-300">
-                          {featuredLetter.category}
-                        </span>
-                        <div>
-                          <p className="oswald-400 text-xl text-white leading-tight">
-                            {featuredLetter.title}
-                          </p>
-                          <p className="mt-2 text-xs text-gray-400">
-                            {featuredLetter.author}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-white/5" />
-                  </div>
+              {/* Left Half Copy */}
+              <div className="relative z-10 w-full md:w-1/2 flex flex-col items-start justify-center gap-4 p-7 sm:p-10 lg:p-14 md:min-h-[380px]">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] uppercase tracking-[0.18em] font-medium bg-white/[0.06] border border-white/10 text-blue-300">
+                  <Sparkles className="w-3 h-3" />
+                  Featured Letter · {featuredLetter.category}
+                </span>
+                <h1 className="oswald-400 text-3xl sm:text-4xl lg:text-5xl text-white leading-[1.08] tracking-wide max-w-xl">
+                  {featuredLetter.title}
+                </h1>
+                <p className="text-sm sm:text-base text-gray-300 font-light max-w-lg leading-relaxed">
+                  {featuredLetter.subtitle || featuredLetter.excerpt}
+                </p>
+                <div className="pt-3 flex items-center gap-4">
+                  <span className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center group-hover:scale-105 group-hover:translate-x-1 transition-all duration-200 shadow-lg">
+                    <ArrowRight className="w-5 h-5" />
+                  </span>
+                  <span className="text-xs sm:text-sm uppercase tracking-[0.2em] font-semibold text-white">
+                    Read the Latest
+                  </span>
                 </div>
               </div>
             </div>
