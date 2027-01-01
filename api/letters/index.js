@@ -1,28 +1,23 @@
-import crypto from "crypto";
-import { formatLetterRow, getPool, isDbConfigured } from "../_lib/db.js";
+import { connectDB, isMongoConfigured } from "../_lib/db.js";
+import { Letter } from "../_lib/models.js";
 import { isAdminRequest, readJsonBody, requireAdmin } from "../_lib/auth.js";
 import { estimateReadTime, slugify } from "../../src/data/letters.js";
 
 export default async function handler(req, res) {
-  if (!isDbConfigured()) {
+  if (!isMongoConfigured()) {
     return res
       .status(503)
-      .json({ error: "Database environment variables are not configured." });
+      .json({ error: "MONGODB_URI is not configured on the server." });
   }
 
   try {
-    const pool = await getPool();
+    await connectDB();
 
     if (req.method === "GET") {
       const admin = isAdminRequest(req);
-      const [rows] = admin
-        ? await pool.query(
-            "SELECT * FROM letters ORDER BY date DESC, created_at DESC"
-          )
-        : await pool.query(
-            "SELECT * FROM letters WHERE status != 'draft' ORDER BY date DESC, created_at DESC"
-          );
-      return res.status(200).json({ letters: rows.map(formatLetterRow) });
+      const filter = admin ? {} : { status: { $ne: "draft" } };
+      const letters = await Letter.find(filter).sort({ date: -1, createdAt: -1 });
+      return res.status(200).json({ letters });
     }
 
     if (req.method === "POST") {
@@ -37,51 +32,37 @@ export default async function handler(req, res) {
       const baseSlug = slugify(body.slug || title) || `letter-${Date.now()}`;
       let finalSlug = baseSlug;
       let counter = 2;
-      while (true) {
-        const [exists] = await pool.query(
-          "SELECT id FROM letters WHERE slug = ? LIMIT 1",
-          [finalSlug]
-        );
-        if (exists.length === 0) break;
+      while (await Letter.exists({ slug: finalSlug })) {
         finalSlug = `${baseSlug}-${counter++}`;
       }
 
       const isFeatured = Boolean(body.isFeatured);
       if (isFeatured) {
-        await pool.query("UPDATE letters SET is_featured = 0");
+        await Letter.updateMany({}, { $set: { isFeatured: false } });
       }
 
-      const id = `letter-${crypto.randomUUID().slice(0, 12)}`;
-      const date = body.date || new Date().toISOString().slice(0, 10);
-      const readTime =
-        String(body.readTime || "").trim() || estimateReadTime(body.content);
-      const status = body.status === "draft" ? "draft" : "published";
+      const created = await Letter.create({
+        slug: finalSlug,
+        title,
+        subtitle: String(body.subtitle || "").trim(),
+        excerpt: String(body.excerpt || body.subtitle || "").trim(),
+        category: String(body.category || "Essays").trim(),
+        author: String(body.author || "Shashikant Sharma").trim(),
+        date: body.date || new Date().toISOString().slice(0, 10),
+        readTime:
+          String(body.readTime || "").trim() || estimateReadTime(body.content),
+        coverImage: String(body.coverImage || ""),
+        coverPublicId: String(body.coverPublicId || ""),
+        isFeatured,
+        isPopular: Boolean(body.isPopular),
+        status: body.status === "draft" ? "draft" : "published",
+        likes: 0,
+        views: 0,
+        comments: [],
+        content: String(body.content || ""),
+      });
 
-      await pool.query(
-        `INSERT INTO letters
-          (id, slug, title, subtitle, excerpt, category, author, date, read_time, cover_image, cover_public_id, is_featured, is_popular, status, likes, views, comments, content)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, '[]', ?)`,
-        [
-          id,
-          finalSlug,
-          title,
-          String(body.subtitle || "").trim(),
-          String(body.excerpt || body.subtitle || "").trim(),
-          String(body.category || "Essays").trim(),
-          String(body.author || "Shashikant Sharma").trim(),
-          date,
-          readTime,
-          String(body.coverImage || ""),
-          String(body.coverPublicId || ""),
-          isFeatured ? 1 : 0,
-          body.isPopular ? 1 : 0,
-          status,
-          String(body.content || ""),
-        ]
-      );
-
-      const [rows] = await pool.query("SELECT * FROM letters WHERE id = ?", [id]);
-      return res.status(201).json({ letter: formatLetterRow(rows[0]) });
+      return res.status(201).json({ letter: created.toJSON() });
     }
 
     return res.status(405).json({ error: "Method not allowed" });

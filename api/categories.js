@@ -1,37 +1,30 @@
-import { getPool, isDbConfigured } from "./_lib/db.js";
+import { connectDB, isMongoConfigured } from "./_lib/db.js";
+import { Setting } from "./_lib/models.js";
 import { readJsonBody, requireAdmin } from "./_lib/auth.js";
 import { DEFAULT_CATEGORIES } from "../src/data/letters.js";
 
 const CATEGORIES_KEY = "categories";
 
-async function getCategoriesList(pool) {
-  const [rows] = await pool.query(
-    "SELECT setting_value FROM settings WHERE setting_key = ? LIMIT 1",
-    [CATEGORIES_KEY]
-  );
-  if (rows.length === 0) return DEFAULT_CATEGORIES;
-  try {
-    const parsed = JSON.parse(rows[0].setting_value);
-    return Array.isArray(parsed) && parsed.length > 0
-      ? parsed
-      : DEFAULT_CATEGORIES;
-  } catch {
+async function getCategoriesList() {
+  const doc = await Setting.findOne({ key: CATEGORIES_KEY });
+  if (!doc || !Array.isArray(doc.value) || doc.value.length === 0) {
     return DEFAULT_CATEGORIES;
   }
+  return doc.value;
 }
 
 export default async function handler(req, res) {
-  if (!isDbConfigured()) {
+  if (!isMongoConfigured()) {
     return res
       .status(503)
-      .json({ error: "Database environment variables are not configured." });
+      .json({ error: "MONGODB_URI is not configured on the server." });
   }
 
   try {
-    const pool = await getPool();
+    await connectDB();
 
     if (req.method === "GET") {
-      const categories = await getCategoriesList(pool);
+      const categories = await getCategoriesList();
       return res.status(200).json({ categories });
     }
 
@@ -43,17 +36,16 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "Category name is required." });
       }
 
-      const current = await getCategoriesList(pool);
+      const current = await getCategoriesList();
       if (current.some((c) => c.toLowerCase() === name.toLowerCase())) {
         return res.status(200).json({ ok: false, categories: current });
       }
 
       const updated = [...current, name];
-      await pool.query(
-        `INSERT INTO settings (setting_key, setting_value)
-         VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
-        [CATEGORIES_KEY, JSON.stringify(updated)]
+      await Setting.findOneAndUpdate(
+        { key: CATEGORIES_KEY },
+        { value: updated },
+        { upsert: true, new: true }
       );
       return res.status(201).json({ ok: true, categories: updated });
     }
@@ -61,18 +53,17 @@ export default async function handler(req, res) {
     if (req.method === "DELETE") {
       if (!requireAdmin(req, res)) return;
       const name = String(req.query?.name || "").trim();
-      const current = await getCategoriesList(pool);
+      const current = await getCategoriesList();
       const updated = current.filter((c) => c !== name);
       if (updated.length === 0) {
         return res
           .status(400)
           .json({ error: "At least one category must remain." });
       }
-      await pool.query(
-        `INSERT INTO settings (setting_key, setting_value)
-         VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)`,
-        [CATEGORIES_KEY, JSON.stringify(updated)]
+      await Setting.findOneAndUpdate(
+        { key: CATEGORIES_KEY },
+        { value: updated },
+        { upsert: true, new: true }
       );
       return res.status(200).json({ ok: true, categories: updated });
     }

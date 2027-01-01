@@ -278,7 +278,7 @@ export default function AdminDashboard() {
           payload.status === "draft"
             ? "Draft updated successfully."
             : isDbConnected
-            ? "Article updated in TiDB!"
+            ? "Article updated in MongoDB!"
             : "Article updated & published!"
         );
       } else {
@@ -294,7 +294,7 @@ export default function AdminDashboard() {
           payload.status === "draft"
             ? "Saved to drafts."
             : isDbConnected
-            ? "New article saved to TiDB!"
+            ? "New article saved to MongoDB!"
             : "New article published to Letters!"
         );
       }
@@ -496,7 +496,7 @@ export default function AdminDashboard() {
             <p className="mt-5 text-[11px] text-gray-500 leading-relaxed">
               {backendStatus.apiAvailable
                 ? "Verified securely on the server via ADMIN_PASSWORD."
-                : "Running in local mode — add Vercel env vars for TiDB Cloud & Cloudinary."}
+                : "Running in local mode — add Vercel env vars for MongoDB & Cloudinary."}
             </p>
           </div>
         </div>
@@ -526,7 +526,7 @@ export default function AdminDashboard() {
                   }`}
                 />
                 <span>
-                  {isDbConnected ? "TiDB MySQL" : "Local"} ·{" "}
+                  {isDbConnected ? "MongoDB" : "Local"} ·{" "}
                   {backendStatus.cloudinaryConfigured
                     ? "Cloudinary Ready"
                     : "Local Media"}
@@ -1466,7 +1466,7 @@ export default function AdminDashboard() {
                 <p className="text-xs text-gray-400 mt-1">
                   {isDbConnected ? (
                     <>
-                      Connected to <span className="text-green-400 font-medium">TiDB Cloud (MySQL)</span>
+                      Connected to <span className="text-green-400 font-medium">MongoDB Atlas</span>
                       {backendStatus.cloudinaryConfigured && (
                         <> + <span className="text-blue-400 font-medium">Cloudinary</span></>
                       )}
@@ -1475,10 +1475,15 @@ export default function AdminDashboard() {
                   ) : (
                     <>
                       Currently in <span className="text-amber-300 font-medium">localStorage</span>{" "}
-                      fallback mode. Set <code className="text-gray-300">DB_HOST</code>,{" "}
-                      <code className="text-gray-300">DB_USERNAME</code>,{" "}
-                      <code className="text-gray-300">DB_PASSWORD</code>, and Cloudinary env vars in
-                      Vercel to persist in the cloud.
+                      fallback mode. Set <code className="text-gray-300">MONGODB_URI</code> (or{" "}
+                      <code className="text-gray-300">MONGO_URI</code>) and real Cloudinary env
+                      vars in Vercel / <code className="text-gray-300">.env.local</code> to persist
+                      in the cloud.
+                      {backendStatus.dbError && (
+                        <span className="block mt-2 text-red-400">
+                          DB Error: {backendStatus.dbError}
+                        </span>
+                      )}
                     </>
                   )}
                 </p>
@@ -1494,7 +1499,7 @@ export default function AdminDashboard() {
                       try {
                         const res = await seedDatabase();
                         showToast(
-                          `Seeded ${res.insertedLetters} new letters & ${res.insertedSubscribers} subscribers to TiDB.`
+                          `Seeded ${res.insertedLetters} new letters & ${res.insertedSubscribers} subscribers to MongoDB.`
                         );
                       } catch (err) {
                         showToast(err.message || "Seed failed.", "error");
@@ -1506,8 +1511,8 @@ export default function AdminDashboard() {
                   >
                     <Upload className="w-4 h-4" />
                     {isSeeding
-                      ? "Seeding TiDB..."
-                      : "Seed Dummy Articles to TiDB Cloud"}
+                      ? "Seeding MongoDB..."
+                      : "Seed Dummy Articles to MongoDB"}
                   </button>
                 )}
                 <button

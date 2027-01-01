@@ -1,4 +1,5 @@
-import { formatLetterRow, getPool, isDbConfigured } from "./_lib/db.js";
+import { connectDB, isMongoConfigured } from "./_lib/db.js";
+import { Letter, Setting, Subscriber } from "./_lib/models.js";
 import { requireAdmin } from "./_lib/auth.js";
 import {
   DEFAULT_CATEGORIES,
@@ -12,78 +13,63 @@ export default async function handler(req, res) {
   }
   if (!requireAdmin(req, res)) return;
 
-  if (!isDbConfigured()) {
+  if (!isMongoConfigured()) {
     return res
       .status(503)
-      .json({ error: "Database environment variables are not configured." });
+      .json({ error: "MONGODB_URI is not configured on the server." });
   }
 
   try {
-    const pool = await getPool();
+    await connectDB();
 
     let insertedLetters = 0;
     for (const item of INITIAL_LETTERS) {
-      const [exists] = await pool.query(
-        "SELECT id FROM letters WHERE slug = ? LIMIT 1",
-        [item.slug]
-      );
-      if (exists.length === 0) {
-        await pool.query(
-          `INSERT INTO letters
-            (id, slug, title, subtitle, excerpt, category, author, date, read_time, cover_image, cover_public_id, is_featured, is_popular, status, likes, views, comments, content)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            item.id,
-            item.slug,
-            item.title,
-            item.subtitle || "",
-            item.excerpt || "",
-            item.category || "Essays",
-            item.author || "Shashikant Sharma",
-            item.date,
-            item.readTime || "5 min read",
-            item.coverImage || "",
-            item.isFeatured ? 1 : 0,
-            item.isPopular ? 1 : 0,
-            item.status === "draft" ? "draft" : "published",
-            Number(item.likes || 0),
-            Number(item.views || 0),
-            JSON.stringify(item.comments || []),
-            item.content || "",
-          ]
-        );
+      const exists = await Letter.exists({ slug: item.slug });
+      if (!exists) {
+        await Letter.create({
+          slug: item.slug,
+          title: item.title,
+          subtitle: item.subtitle,
+          excerpt: item.excerpt,
+          category: item.category,
+          author: item.author,
+          date: item.date,
+          readTime: item.readTime,
+          coverImage: item.coverImage,
+          coverPublicId: "",
+          isFeatured: item.isFeatured,
+          isPopular: item.isPopular,
+          status: item.status,
+          likes: item.likes,
+          views: item.views,
+          comments: item.comments || [],
+          content: item.content,
+        });
         insertedLetters++;
       }
     }
 
-    await pool.query(
-      `INSERT IGNORE INTO settings (setting_key, setting_value) VALUES ('categories', ?)`,
-      [JSON.stringify(DEFAULT_CATEGORIES)]
+    await Setting.findOneAndUpdate(
+      { key: "categories" },
+      { $setOnInsert: { value: DEFAULT_CATEGORIES } },
+      { upsert: true }
     );
 
     let insertedSubscribers = 0;
     for (const sub of INITIAL_SUBSCRIBERS) {
-      const [exists] = await pool.query(
-        "SELECT id FROM subscribers WHERE email = ? LIMIT 1",
-        [sub.email]
-      );
-      if (exists.length === 0) {
-        await pool.query(
-          "INSERT INTO subscribers (id, email, joined_at) VALUES (?, ?, ?)",
-          [sub.id, sub.email, sub.joinedAt]
-        );
+      const exists = await Subscriber.exists({ email: sub.email });
+      if (!exists) {
+        await Subscriber.create({ email: sub.email, joinedAt: sub.joinedAt });
         insertedSubscribers++;
       }
     }
 
-    const [rows] = await pool.query(
-      "SELECT * FROM letters ORDER BY date DESC, created_at DESC"
-    );
+    const letters = await Letter.find().sort({ date: -1, createdAt: -1 });
     return res.status(200).json({
       ok: true,
       insertedLetters,
       insertedSubscribers,
-      letters: rows.map(formatLetterRow),
+      letters,
     });
   } catch (err) {
     console.error("API /api/seed error:", err);

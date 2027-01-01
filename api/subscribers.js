@@ -1,31 +1,21 @@
-import crypto from "crypto";
-import { getPool, isDbConfigured } from "./_lib/db.js";
+import { connectDB, isMongoConfigured } from "./_lib/db.js";
+import { Subscriber } from "./_lib/models.js";
 import { readJsonBody, requireAdmin } from "./_lib/auth.js";
 
-function formatSub(row) {
-  return {
-    id: row.id,
-    email: row.email,
-    joinedAt: row.joined_at,
-  };
-}
-
 export default async function handler(req, res) {
-  if (!isDbConfigured()) {
+  if (!isMongoConfigured()) {
     return res
       .status(503)
-      .json({ error: "Database environment variables are not configured." });
+      .json({ error: "MONGODB_URI is not configured on the server." });
   }
 
   try {
-    const pool = await getPool();
+    await connectDB();
 
     if (req.method === "GET") {
       if (!requireAdmin(req, res)) return;
-      const [rows] = await pool.query(
-        "SELECT * FROM subscribers ORDER BY created_at DESC"
-      );
-      return res.status(200).json({ subscribers: rows.map(formatSub) });
+      const subscribers = await Subscriber.find().sort({ createdAt: -1 });
+      return res.status(200).json({ subscribers });
     }
 
     if (req.method === "POST") {
@@ -37,29 +27,25 @@ export default async function handler(req, res) {
           .json({ ok: false, message: "Please enter a valid email address." });
       }
 
-      const [existing] = await pool.query(
-        "SELECT * FROM subscribers WHERE email = ? LIMIT 1",
-        [email]
-      );
-      if (existing.length > 0) {
+      const existing = await Subscriber.findOne({ email });
+      if (existing) {
         return res.status(200).json({
           ok: true,
           already: true,
           message: "You are already subscribed.",
-          subscriber: formatSub(existing[0]),
+          subscriber: existing.toJSON(),
         });
       }
 
-      const id = `sub-${crypto.randomUUID().slice(0, 12)}`;
-      const joinedAt = new Date().toISOString().slice(0, 10);
-      await pool.query(
-        "INSERT INTO subscribers (id, email, joined_at) VALUES (?, ?, ?)",
-        [id, email, joinedAt]
-      );
+      const created = await Subscriber.create({
+        email,
+        joinedAt: new Date().toISOString().slice(0, 10),
+      });
+
       return res.status(201).json({
         ok: true,
         message: "Welcome aboard! You're subscribed to Letters.",
-        subscriber: { id, email, joinedAt },
+        subscriber: created.toJSON(),
       });
     }
 
@@ -69,7 +55,7 @@ export default async function handler(req, res) {
       if (!id) {
         return res.status(400).json({ error: "Subscriber id is required." });
       }
-      await pool.query("DELETE FROM subscribers WHERE id = ?", [id]);
+      await Subscriber.findByIdAndDelete(id);
       return res.status(200).json({ ok: true, id });
     }
 

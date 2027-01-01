@@ -1,4 +1,4 @@
-import { getPool, isDbConfigured } from "./_lib/db.js";
+import { connectDB, isMongoConfigured } from "./_lib/db.js";
 import { isCloudinaryConfigured } from "./_lib/cloudinary.js";
 
 export default async function handler(req, res) {
@@ -6,17 +6,18 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const dbConfigured = isDbConfigured();
+  const dbConfigured = isMongoConfigured();
   const cloudinaryConfigured = isCloudinaryConfigured();
   let dbConnected = false;
+  let dbError = null;
 
   if (dbConfigured) {
     try {
-      const pool = await getPool();
-      await pool.query("SELECT 1");
+      await connectDB();
       dbConnected = true;
-    } catch {
+    } catch (err) {
       dbConnected = false;
+      dbError = err?.message || "Failed to connect to MongoDB.";
     }
   }
 
@@ -24,7 +25,8 @@ export default async function handler(req, res) {
     ok: true,
     dbConfigured,
     dbConnected,
-    mongoConnected: dbConnected, // legacy alias used by frontend
+    mongoConnected: dbConnected,
     cloudinaryConfigured,
+    ...(dbError ? { dbError } : {}),
   });
 }

@@ -67,6 +67,7 @@ export function LettersProvider({ children }) {
     apiAvailable: false,
     mongoConnected: false,
     cloudinaryConfigured: false,
+    dbError: null,
   });
 
   const isDbConnected = backendStatus.mongoConnected;
@@ -85,6 +86,7 @@ export function LettersProvider({ children }) {
           apiAvailable: true,
           mongoConnected: Boolean(health.dbConnected ?? health.mongoConnected),
           cloudinaryConfigured: Boolean(health.cloudinaryConfigured),
+          dbError: health.dbError || null,
         });
 
         if (health.dbConnected ?? health.mongoConnected) {
