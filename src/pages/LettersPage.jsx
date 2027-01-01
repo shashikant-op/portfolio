@@ -122,7 +122,7 @@ export default function LettersPage() {
       />
 
       {/* Category Sub-navigation Bar (mirrors screenshot structure in portfolio theme) */}
-      <nav className="w-full bg-black/75">
+      <nav className="w-full bg-black/50 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto scrollbar-hide">
           <div className="flex items-center justify-start sm:justify-center gap-5 sm:gap-8 min-w-max">
             {["Home", ...categories].map((cat) => {
@@ -160,16 +160,12 @@ export default function LettersPage() {
           <section className="mb-12">
             <div
               onClick={() => navigate(`/letters/${featuredLetter.slug}`)}
-              className="group relative rounded-3xl border border-[#2b2b2b] overflow-hidden cursor-pointer bg-[rgba(14,14,14,0.88)] transition-all duration-300 hover:border-white/25"
+              className="group relative rounded-3xl border border-[#2b2b2b] overflow-hidden cursor-pointer bg-[rgba(14,14,14,0.8)] backdrop-blur-md transition-all duration-300 hover:border-white/25"
             >
-              {/* Portfolio-themed ambient gradient backdrop (zero-blur GPU-friendly) */}
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle at 12% 10%, rgba(59,130,246,0.22), transparent 45%), radial-gradient(circle at 38% 95%, rgba(168,85,247,0.2), transparent 50%), linear-gradient(135deg, rgba(37,99,235,0.14), rgba(147,51,234,0.1), rgba(16,185,129,0.12))",
-                }}
-              />
+              {/* Portfolio-themed ambient gradient backdrop */}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-600/18 via-purple-600/12 to-emerald-500/14" />
+              <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-500/15 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-purple-500/15 blur-3xl" />
 
               {/* Full-height Right Half Background Cover Image */}
               <div className="relative md:absolute md:inset-y-0 md:right-0 w-full md:w-1/2 h-64 sm:h-72 md:h-full overflow-hidden">
@@ -248,8 +244,6 @@ export default function LettersPage() {
                       <img
                         src={item.coverImage}
                         alt={item.title}
-                        loading="lazy"
-                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
@@ -449,8 +443,6 @@ export default function LettersPage() {
                           <img
                             src={item.coverImage}
                             alt={item.title}
-                            loading="lazy"
-                            decoding="async"
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                         ) : (
@@ -466,7 +458,7 @@ export default function LettersPage() {
 
           {/* Right Column: Sticky Profile & Subscribe Card */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
-            <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.88)] p-6">
+            <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] backdrop-blur-md p-6">
               <div className="flex items-center gap-3.5 mb-4">
                 <div className="relative w-12 h-12 rounded-full bg-gradient-to-r from-blue-700 to-green-500 p-[2px] shrink-0">
                   <img

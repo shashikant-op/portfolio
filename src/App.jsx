@@ -29,14 +29,10 @@ function ScrollToTop() {
       const el = document.querySelector(hash);
       if (el) {
         el.scrollIntoView({ behavior: "smooth" });
+        return;
       }
-    } else {
-      window.scrollTo(0, 0);
     }
-    const raf = requestAnimationFrame(() => {
-      window.dispatchEvent(new Event("resize"));
-    });
-    return () => cancelAnimationFrame(raf);
+    window.scrollTo(0, 0);
   }, [pathname, hash]);
   return null;
 }
