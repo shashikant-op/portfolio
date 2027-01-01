@@ -27,6 +27,7 @@ export default function LettersPage() {
     toggleLike,
     isAdminLoggedIn,
     isAdminRevealed,
+    refreshLetters,
   } = useLetters();
   const showAdminBtn = isAdminLoggedIn || isAdminRevealed;
   const navigate = useNavigate();
@@ -40,6 +41,11 @@ export default function LettersPage() {
   const [subscribeEmail, setSubscribeEmail] = useState("");
   const [subscribeFeedback, setSubscribeFeedback] = useState(null);
   const [showSubscribeModal, setShowSubscribeModal] = useState(false);
+
+  React.useEffect(() => {
+    refreshLetters();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const publishedLetters = useMemo(
     () => letters.filter((item) => item.status !== "draft"),
@@ -380,9 +386,15 @@ export default function LettersPage() {
             {/* Article Feed List */}
             {filteredFeed.length === 0 ? (
               <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.6)] p-12 text-center">
-                <p className="text-gray-300 text-base mb-2">No letters found.</p>
+                <p className="text-gray-300 text-base mb-2">
+                  {letters.length > 0 && publishedLetters.length === 0
+                    ? `You have ${letters.length} draft letter(s) waiting to be published.`
+                    : "No letters found."}
+                </p>
                 <p className="text-gray-500 text-sm mb-5">
-                  Try another category or reset your search filter.
+                  {letters.length > 0 && publishedLetters.length === 0
+                    ? "Open Admin Studio and click Publish on your article."
+                    : "Try another category or reset your search filter."}
                 </p>
                 {showAdminBtn && (
                   <Link

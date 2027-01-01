@@ -97,7 +97,14 @@ export function LettersProvider({ children }) {
           if (cancelled) return;
 
           if (lettersRes && Array.isArray(lettersRes.letters)) {
-            setLetters(lettersRes.letters);
+            const totalInDb =
+              typeof lettersRes.totalCount === "number"
+                ? lettersRes.totalCount
+                : lettersRes.letters.length;
+            // Don't wipe out locally visible letters if MongoDB is completely empty (unseeded)
+            if (lettersRes.letters.length > 0 || totalInDb > 0) {
+              setLetters(lettersRes.letters);
+            }
           }
           if (
             categoriesRes &&
@@ -132,14 +139,15 @@ export function LettersProvider({ children }) {
     };
   }, [isAdminLoggedIn]);
 
-  // Persist locally as offline cache / fallback mode
+  // Persist locally as offline cache / fallback mode (never overwrite cache with empty array from unseeded DB)
   useEffect(() => {
+    if (isDbConnected && letters.length === 0) return;
     try {
       localStorage.setItem(LETTERS_STORAGE_KEY, JSON.stringify(letters));
     } catch (err) {
       console.warn("Could not persist letters to localStorage:", err);
     }
-  }, [letters]);
+  }, [letters, isDbConnected]);
 
   useEffect(() => {
     try {
@@ -525,6 +533,24 @@ export function LettersProvider({ children }) {
     setCategories((prev) => prev.filter((c) => c !== name));
   };
 
+  const refreshLetters = async () => {
+    if (!isDbConnected) return;
+    try {
+      const lettersRes = await api.getLetters(isAdminLoggedIn);
+      if (lettersRes && Array.isArray(lettersRes.letters)) {
+        const totalInDb =
+          typeof lettersRes.totalCount === "number"
+            ? lettersRes.totalCount
+            : lettersRes.letters.length;
+        if (lettersRes.letters.length > 0 || totalInDb > 0) {
+          setLetters(lettersRes.letters);
+        }
+      }
+    } catch {
+      // Keep current state if refresh fails
+    }
+  };
+
   const seedDatabase = async () => {
     const res = await api.seedDatabase();
     if (Array.isArray(res.letters)) {
@@ -581,6 +607,7 @@ export function LettersProvider({ children }) {
         removeSubscriber,
         addCategory,
         removeCategory,
+        refreshLetters,
         seedDatabase,
         importLettersJson,
         resetToDefaults,

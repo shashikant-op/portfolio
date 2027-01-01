@@ -16,8 +16,14 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const admin = isAdminRequest(req);
       const filter = admin ? {} : { status: { $ne: "draft" } };
-      const letters = await Letter.find(filter).sort({ date: -1, createdAt: -1 });
-      return res.status(200).json({ letters });
+      const [docs, totalCount] = await Promise.all([
+        Letter.find(filter).sort({ date: -1, createdAt: -1 }),
+        Letter.countDocuments(),
+      ]);
+      return res.status(200).json({
+        letters: docs.map((d) => d.toJSON()),
+        totalCount,
+      });
     }
 
     if (req.method === "POST") {
