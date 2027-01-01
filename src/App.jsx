@@ -20,6 +20,7 @@ import { LettersProvider } from "./context/LettersContext";
 import LettersPage from "./pages/LettersPage";
 import LetterDetailPage from "./pages/LetterDetailPage";
 import AdminDashboard from "./pages/AdminDashboard";
+import FloatingLettersBtn from "./component/letters/FloatingLettersBtn";
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation();
@@ -67,6 +68,7 @@ function PortfolioHome() {
           <Footer />
         </div>
       </div>
+      <FloatingLettersBtn />
     </div>
   );
 }
