@@ -225,7 +225,7 @@ export default function LetterDetailPage() {
 
           <form
             onSubmit={handleCommentSubmit}
-            className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/70 p-5 mb-8 space-y-3"
+            className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.7)] p-5 mb-8 space-y-3"
           >
             <input
               type="text"
@@ -258,7 +258,7 @@ export default function LetterDetailPage() {
               {letter.comments.map((comment) => (
                 <div
                   key={comment.id}
-                  className="rounded-2xl border border-[#2b2b2b]/80 bg-[#141414]/40 p-4 sm:p-5"
+                  className="rounded-2xl border border-[#2b2b2b] bg-[rgba(20,20,20,0.4)] p-4 sm:p-5"
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span className="text-sm font-medium text-white">
@@ -292,7 +292,7 @@ export default function LetterDetailPage() {
                 <Link
                   key={item.id}
                   to={`/letters/${item.slug}`}
-                  className="group rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/70 overflow-hidden hover:border-gray-600 transition-all flex flex-col"
+                  className="group rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.7)] overflow-hidden hover:border-gray-600 transition-all flex flex-col"
                 >
                   <div className="h-32 overflow-hidden bg-[#141414]">
                     {item.coverImage && (

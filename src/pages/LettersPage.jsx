@@ -122,7 +122,7 @@ export default function LettersPage() {
       />
 
       {/* Category Sub-navigation Bar (mirrors screenshot structure in portfolio theme) */}
-      <nav className="w-full border-b border-[#2b2b2b]/80 bg-black/50 backdrop-blur-md">
+      <nav className="w-full bg-black/50 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto scrollbar-hide">
           <div className="flex items-center justify-start sm:justify-center gap-5 sm:gap-8 min-w-max">
             {["Home", ...categories].map((cat) => {
@@ -160,7 +160,7 @@ export default function LettersPage() {
           <section className="mb-12">
             <div
               onClick={() => navigate(`/letters/${featuredLetter.slug}`)}
-              className="group relative rounded-3xl border border-[#2b2b2b] overflow-hidden cursor-pointer bg-[#0E0E0E]/80 backdrop-blur-md transition-all duration-300 hover:border-white/25"
+              className="group relative rounded-3xl border border-[#2b2b2b] overflow-hidden cursor-pointer bg-[rgba(14,14,14,0.8)] backdrop-blur-md transition-all duration-300 hover:border-white/25"
             >
               {/* Portfolio-themed ambient gradient backdrop */}
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-600/18 via-purple-600/12 to-emerald-500/14" />
@@ -243,7 +243,7 @@ export default function LettersPage() {
                 <Link
                   key={item.id}
                   to={`/letters/${item.slug}`}
-                  className="snap-start shrink-0 w-[280px] sm:w-[300px] group flex items-center justify-between gap-4 p-4 rounded-2xl bg-[#0E0E0E]/70 border border-[#2b2b2b] hover:bg-[#1a1a1a]/70 hover:border-gray-600/80 transition-all duration-200"
+                  className="snap-start shrink-0 w-[280px] sm:w-[300px] group flex items-center justify-between gap-4 p-4 rounded-2xl bg-[rgba(14,14,14,0.7)] border border-[#2b2b2b] hover:bg-[rgba(26,26,26,0.7)] hover:border-gray-600/80 transition-all duration-200"
                 >
                   <div className="flex flex-col gap-2 min-w-0">
                     <h3 className="text-sm font-semibold text-gray-100 leading-snug line-clamp-2 group-hover:text-white transition-colors">
@@ -273,13 +273,13 @@ export default function LettersPage() {
         {/* Main 2-Column Feed Section */}
         <section
           ref={feedRef}
-          className="pt-8 border-t border-[#2b2b2b]/80 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
+          className="pt-4 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start"
         >
           {/* Left Column: Tabs, Search & Article Feed */}
           <div className="lg:col-span-8">
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               {/* Segmented Tabs matching screenshot */}
-              <div className="inline-flex items-center p-1 rounded-xl bg-[#0E0E0E]/80 border border-[#2b2b2b]">
+              <div className="inline-flex items-center p-1 rounded-xl bg-[rgba(14,14,14,0.8)] border border-[#2b2b2b]">
                 {["Latest", "Top", "Discussions"].map((tab) => {
                   const active = activeTab === tab;
                   return (
@@ -374,7 +374,7 @@ export default function LettersPage() {
 
             {/* Article Feed List */}
             {filteredFeed.length === 0 ? (
-              <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/60 p-12 text-center">
+              <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.6)] p-12 text-center">
                 <p className="text-gray-300 text-base mb-2">No letters found.</p>
                 <p className="text-gray-500 text-sm mb-5">
                   Try another category or publish a new article from the Admin Dashboard.
@@ -388,7 +388,7 @@ export default function LettersPage() {
                 </Link>
               </div>
             ) : (
-              <div className="divide-y divide-[#2b2b2b]/80">
+              <div className="divide-y divide-[#2b2b2b]">
                 {filteredFeed.map((item) => {
                   const isLiked = likedIds.includes(item.id);
                   return (
@@ -472,7 +472,7 @@ export default function LettersPage() {
 
           {/* Right Column: Sticky Profile & Subscribe Card */}
           <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
-            <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/80 backdrop-blur-md p-6">
+            <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] backdrop-blur-md p-6">
               <div className="flex items-center gap-3.5 mb-4">
                 <div className="relative w-12 h-12 rounded-full bg-gradient-to-r from-blue-700 to-green-500 p-[2px] shrink-0">
                   <img
@@ -537,7 +537,7 @@ export default function LettersPage() {
             </div>
 
             {/* Admin Studio Quick Access Card */}
-            <div className="rounded-2xl border border-[#2b2b2b] bg-[#141414]/50 p-5 flex items-center justify-between gap-4">
+            <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(20,20,20,0.5)] p-5 flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm font-medium text-white">Creator Studio</p>
                 <p className="text-xs text-gray-400 mt-0.5">

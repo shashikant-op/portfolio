@@ -405,7 +405,7 @@ export default function AdminDashboard() {
   if (!isUnlocked) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 py-16 text-white text-left">
-        <div className="w-full max-w-md rounded-3xl border border-[#2b2b2b] bg-[#0E0E0E]/85 backdrop-blur-xl p-8 relative overflow-hidden">
+        <div className="w-full max-w-md rounded-3xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.85)] backdrop-blur-xl p-8 relative overflow-hidden">
           <div className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-purple-600/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-blue-600/20 blur-3xl" />
 
@@ -528,7 +528,7 @@ export default function AdminDashboard() {
 
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-[120] flex items-center gap-2 px-4 py-3 rounded-xl border backdrop-blur-xl shadow-2xl text-sm bg-[#0E0E0E]/95 border-[#2b2b2b]">
+        <div className="fixed bottom-6 right-6 z-[120] flex items-center gap-2 px-4 py-3 rounded-xl border backdrop-blur-xl shadow-2xl text-sm bg-[rgba(14,14,14,0.95)] border-[#2b2b2b]">
           <CheckCircle2
             className={`w-4 h-4 shrink-0 ${
               toast.tone === "error" ? "text-red-400" : "text-green-400"
@@ -541,7 +541,7 @@ export default function AdminDashboard() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Stats Row */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/75 p-5">
+          <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.75)] p-5">
             <div className="flex items-center justify-between text-gray-400 mb-2">
               <span className="text-xs uppercase tracking-widest">Published</span>
               <FileText className="w-4 h-4 text-blue-400" />
@@ -550,7 +550,7 @@ export default function AdminDashboard() {
             <p className="text-xs text-gray-500 mt-1">{stats.total} total letters</p>
           </div>
 
-          <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/75 p-5">
+          <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.75)] p-5">
             <div className="flex items-center justify-between text-gray-400 mb-2">
               <span className="text-xs uppercase tracking-widest">Drafts</span>
               <Edit3 className="w-4 h-4 text-amber-400" />
@@ -559,7 +559,7 @@ export default function AdminDashboard() {
             <p className="text-xs text-gray-500 mt-1">Unpublished works</p>
           </div>
 
-          <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/75 p-5">
+          <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.75)] p-5">
             <div className="flex items-center justify-between text-gray-400 mb-2">
               <span className="text-xs uppercase tracking-widest">Total Likes</span>
               <Heart className="w-4 h-4 text-pink-400" />
@@ -568,7 +568,7 @@ export default function AdminDashboard() {
             <p className="text-xs text-gray-500 mt-1">Across all letters</p>
           </div>
 
-          <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/75 p-5">
+          <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.75)] p-5">
             <div className="flex items-center justify-between text-gray-400 mb-2">
               <span className="text-xs uppercase tracking-widest">Subscribers</span>
               <Users className="w-4 h-4 text-green-400" />
@@ -643,7 +643,7 @@ export default function AdminDashboard() {
             </div>
 
             {filteredLetters.length === 0 ? (
-              <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/60 p-12 text-center">
+              <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.6)] p-12 text-center">
                 <p className="text-gray-300 mb-3">No matching articles.</p>
                 <button
                   type="button"
@@ -659,7 +659,7 @@ export default function AdminDashboard() {
                 {filteredLetters.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/75 hover:border-gray-600/80 transition-all p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.75)] hover:border-gray-600/80 transition-all p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div className="flex items-start sm:items-center gap-4 min-w-0">
                       <div className="w-20 h-14 rounded-xl overflow-hidden border border-[#2b2b2b] bg-[#141414] shrink-0">
@@ -813,7 +813,7 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Main Editor Column */}
             <div className="lg:col-span-8 space-y-5">
-              <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/80 p-5 sm:p-6 space-y-4">
+              <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] p-5 sm:p-6 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="oswald-400 text-2xl tracking-wide text-white">
                     {form.id ? "Edit Article" : "Write or Upload Article"}
@@ -915,7 +915,7 @@ export default function AdminDashboard() {
               </div>
 
               {/* Markdown Content Editor + Live Preview */}
-              <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/80 overflow-hidden">
+              <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-[#2b2b2b] bg-white/[0.02]">
                   {/* Write / Preview Switch */}
                   <div className="inline-flex items-center p-0.5 rounded-lg bg-black/50 border border-[#2b2b2b]">
@@ -1054,7 +1054,7 @@ export default function AdminDashboard() {
             {/* Right Metadata & Cover Column */}
             <div className="lg:col-span-4 space-y-5">
               {/* Publish Actions Card */}
-              <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/80 p-5 space-y-4">
+              <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] p-5 space-y-4">
                 <h3 className="oswald-400 text-lg tracking-wide text-white">
                   Publishing Settings
                 </h3>
@@ -1182,7 +1182,7 @@ export default function AdminDashboard() {
               </div>
 
               {/* Cover Image Upload & Presets */}
-              <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/80 p-5 space-y-4">
+              <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] p-5 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="oswald-400 text-lg tracking-wide text-white flex items-center gap-2">
                     <ImageIcon className="w-4 h-4 text-blue-400" />
@@ -1281,7 +1281,7 @@ export default function AdminDashboard() {
 
         {/* TAB 3: SUBSCRIBERS */}
         {activeTab === "subscribers" && (
-          <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/80 p-6">
+          <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] p-6">
             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
               <div>
                 <h2 className="oswald-400 text-2xl tracking-wide text-white">
@@ -1341,7 +1341,7 @@ export default function AdminDashboard() {
         {activeTab === "settings" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Categories */}
-            <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/80 p-6 space-y-5">
+            <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] p-6 space-y-5">
               <div>
                 <h2 className="oswald-400 text-2xl tracking-wide text-white">
                   Categories
@@ -1406,7 +1406,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Backup & Restore */}
-            <div className="rounded-2xl border border-[#2b2b2b] bg-[#0E0E0E]/80 p-6 space-y-5">
+            <div className="rounded-2xl border border-[#2b2b2b] bg-[rgba(14,14,14,0.8)] p-6 space-y-5">
               <div>
                 <h2 className="oswald-400 text-2xl tracking-wide text-white">
                   Data & Backup
