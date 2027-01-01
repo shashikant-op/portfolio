@@ -6,6 +6,7 @@ import {
   estimateReadTime,
   slugify,
 } from "../data/letters";
+import { api, setStoredAdminPassword } from "../lib/api";
 
 const LETTERS_STORAGE_KEY = "shashi_portfolio_letters_v1";
 const SUBSCRIBERS_STORAGE_KEY = "shashi_portfolio_subscribers_v1";
@@ -60,37 +61,76 @@ export function LettersProvider({ children }) {
     }
   });
 
-  const revealAdmin = () => {
-    setIsAdminRevealed(true);
-    try {
-      sessionStorage.setItem(ADMIN_REVEALED_KEY, "1");
-    } catch {
-      // Ignore
-    }
-  };
+  // Backend status: automatically switches on when Vercel API + env vars are live
+  const [backendStatus, setBackendStatus] = useState({
+    checked: false,
+    apiAvailable: false,
+    mongoConnected: false,
+    cloudinaryConfigured: false,
+  });
 
-  const loginAdmin = () => {
-    setIsAdminLoggedIn(true);
-    setIsAdminRevealed(true);
-    try {
-      sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-      sessionStorage.setItem(ADMIN_REVEALED_KEY, "1");
-    } catch {
-      // Ignore
-    }
-  };
+  const isDbConnected = backendStatus.mongoConnected;
 
-  const logoutAdmin = () => {
-    setIsAdminLoggedIn(false);
-    setIsAdminRevealed(false);
-    try {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      sessionStorage.removeItem(ADMIN_REVEALED_KEY);
-    } catch {
-      // Ignore
-    }
-  };
+  // Check API health & load live data from MongoDB on startup
+  useEffect(() => {
+    let cancelled = false;
 
+    async function bootstrap() {
+      try {
+        const health = await api.health();
+        if (cancelled) return;
+
+        setBackendStatus({
+          checked: true,
+          apiAvailable: true,
+          mongoConnected: Boolean(health.dbConnected ?? health.mongoConnected),
+          cloudinaryConfigured: Boolean(health.cloudinaryConfigured),
+        });
+
+        if (health.dbConnected ?? health.mongoConnected) {
+          const [lettersRes, categoriesRes] = await Promise.all([
+            api.getLetters(isAdminLoggedIn).catch(() => null),
+            api.getCategories().catch(() => null),
+          ]);
+          if (cancelled) return;
+
+          if (lettersRes && Array.isArray(lettersRes.letters)) {
+            setLetters(lettersRes.letters);
+          }
+          if (
+            categoriesRes &&
+            Array.isArray(categoriesRes.categories) &&
+            categoriesRes.categories.length > 0
+          ) {
+            setCategories(categoriesRes.categories);
+          }
+          if (isAdminLoggedIn) {
+            const subRes = await api.getSubscribers().catch(() => null);
+            if (!cancelled && subRes && Array.isArray(subRes.subscribers)) {
+              setSubscribers(subRes.subscribers);
+            }
+          }
+        }
+      } catch {
+        // Plain `vite dev` or offline mode — stay cleanly on localStorage fallback
+        if (!cancelled) {
+          setBackendStatus({
+            checked: true,
+            apiAvailable: false,
+            mongoConnected: false,
+            cloudinaryConfigured: false,
+          });
+        }
+      }
+    }
+
+    bootstrap();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdminLoggedIn]);
+
+  // Persist locally as offline cache / fallback mode
   useEffect(() => {
     try {
       localStorage.setItem(LETTERS_STORAGE_KEY, JSON.stringify(letters));
@@ -126,7 +166,94 @@ export function LettersProvider({ children }) {
     }
   }, [likedIds]);
 
-  const addLetter = (letterInput) => {
+  const revealAdmin = () => {
+    setIsAdminRevealed(true);
+    try {
+      sessionStorage.setItem(ADMIN_REVEALED_KEY, "1");
+    } catch {
+      // Ignore
+    }
+  };
+
+  const loginAdmin = () => {
+    setIsAdminLoggedIn(true);
+    setIsAdminRevealed(true);
+    try {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+      sessionStorage.setItem(ADMIN_REVEALED_KEY, "1");
+    } catch {
+      // Ignore
+    }
+  };
+
+  const verifyAdminPasscode = async (password) => {
+    const trimmed = String(password || "").trim();
+    if (!trimmed) {
+      return { ok: false, error: "Please enter a passcode." };
+    }
+
+    if (backendStatus.apiAvailable) {
+      try {
+        await api.verifyAuth(trimmed);
+        setStoredAdminPassword(trimmed);
+        loginAdmin();
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err.message || "Incorrect passcode." };
+      }
+    }
+
+    // Fallback when running plain `vite dev` without /api server
+    const fallbackPass = import.meta.env.VITE_ADMIN_PASSWORD || "shashi2026";
+    if (trimmed === fallbackPass) {
+      setStoredAdminPassword(trimmed);
+      loginAdmin();
+      return { ok: true };
+    }
+    return { ok: false, error: "Incorrect passcode. Try again." };
+  };
+
+  const logoutAdmin = () => {
+    setIsAdminLoggedIn(false);
+    setIsAdminRevealed(false);
+    setStoredAdminPassword("");
+    try {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      sessionStorage.removeItem(ADMIN_REVEALED_KEY);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const uploadCoverImage = async (dataUrl) => {
+    if (backendStatus.cloudinaryConfigured) {
+      const res = await api.uploadImage(dataUrl);
+      return {
+        url: res.url,
+        publicId: res.publicId || "",
+        uploadedToCloud: true,
+      };
+    }
+    return {
+      url: dataUrl,
+      publicId: "",
+      uploadedToCloud: false,
+    };
+  };
+
+  const addLetter = async (letterInput) => {
+    if (isDbConnected) {
+      const res = await api.createLetter(letterInput);
+      const created = res.letter;
+      setLetters((prev) => {
+        const normalized = created.isFeatured
+          ? prev.map((item) => ({ ...item, isFeatured: false }))
+          : prev;
+        return [created, ...normalized];
+      });
+      return created;
+    }
+
     const id = `letter-${Date.now()}`;
     const baseSlug = slugify(letterInput.slug || letterInput.title) || id;
     const existingSlugs = new Set(letters.map((l) => l.slug));
@@ -151,6 +278,7 @@ export function LettersProvider({ children }) {
         (letterInput.readTime || "").trim() ||
         estimateReadTime(letterInput.content),
       coverImage: letterInput.coverImage || "",
+      coverPublicId: letterInput.coverPublicId || "",
       isFeatured: Boolean(letterInput.isFeatured),
       isPopular: Boolean(letterInput.isPopular),
       status: letterInput.status === "draft" ? "draft" : "published",
@@ -169,7 +297,21 @@ export function LettersProvider({ children }) {
     return newLetter;
   };
 
-  const updateLetter = (id, updates) => {
+  const updateLetter = async (id, updates) => {
+    if (isDbConnected) {
+      const res = await api.updateLetter(id, updates);
+      const saved = res.letter;
+      setLetters((prev) =>
+        prev.map((item) => {
+          if (item.id !== id) {
+            return saved.isFeatured ? { ...item, isFeatured: false } : item;
+          }
+          return saved;
+        })
+      );
+      return saved;
+    }
+
     setLetters((prev) =>
       prev.map((item) => {
         if (item.id !== id) {
@@ -189,41 +331,53 @@ export function LettersProvider({ children }) {
         };
       })
     );
+    return null;
   };
 
-  const deleteLetter = (id) => {
+  const deleteLetter = async (id) => {
+    if (isDbConnected) {
+      await api.deleteLetter(id);
+    }
     setLetters((prev) => prev.filter((item) => item.id !== id));
     setLikedIds((prev) => prev.filter((lid) => lid !== id));
   };
 
-  const setFeaturedLetter = (id) => {
+  const setFeaturedLetter = async (id) => {
+    if (isDbConnected) {
+      await api.updateLetter(id, { isFeatured: true });
+    }
     setLetters((prev) =>
       prev.map((item) => ({ ...item, isFeatured: item.id === id }))
     );
   };
 
-  const togglePopular = (id) => {
+  const togglePopular = async (id) => {
+    const target = letters.find((l) => l.id === id);
+    const nextVal = !target?.isPopular;
+    if (isDbConnected) {
+      await api.updateLetter(id, { isPopular: nextVal });
+    }
     setLetters((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, isPopular: !item.isPopular } : item
+        item.id === id ? { ...item, isPopular: nextVal } : item
       )
     );
   };
 
-  const toggleStatus = (id) => {
+  const toggleStatus = async (id) => {
+    const target = letters.find((l) => l.id === id);
+    const nextStatus = target?.status === "published" ? "draft" : "published";
+    if (isDbConnected) {
+      await api.updateLetter(id, { status: nextStatus });
+    }
     setLetters((prev) =>
       prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: item.status === "published" ? "draft" : "published",
-            }
-          : item
+        item.id === id ? { ...item, status: nextStatus } : item
       )
     );
   };
 
-  const toggleLike = (id) => {
+  const toggleLike = async (id) => {
     const alreadyLiked = likedIds.includes(id);
     setLikedIds((prev) =>
       alreadyLiked ? prev.filter((lid) => lid !== id) : [...prev, id]
@@ -231,21 +385,52 @@ export function LettersProvider({ children }) {
     setLetters((prev) =>
       prev.map((item) =>
         item.id === id
-          ? { ...item, likes: Math.max(0, (item.likes || 0) + (alreadyLiked ? -1 : 1)) }
+          ? {
+              ...item,
+              likes: Math.max(0, (item.likes || 0) + (alreadyLiked ? -1 : 1)),
+            }
           : item
       )
     );
+    if (isDbConnected) {
+      try {
+        await api.engageLetter(id, { action: alreadyLiked ? "unlike" : "like" });
+      } catch {
+        // Keep optimistic UI update
+      }
+    }
   };
 
-  const incrementView = (id) => {
+  const incrementView = async (id) => {
     setLetters((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, views: (item.views || 0) + 1 } : item
       )
     );
+    if (isDbConnected) {
+      try {
+        await api.engageLetter(id, { action: "view" });
+      } catch {
+        // Non-critical
+      }
+    }
   };
 
-  const addComment = (letterId, author, text) => {
+  const addComment = async (letterId, author, text) => {
+    if (isDbConnected) {
+      const res = await api.engageLetter(letterId, {
+        action: "comment",
+        author,
+        text,
+      });
+      if (res.letter) {
+        setLetters((prev) =>
+          prev.map((item) => (item.id === letterId ? res.letter : item))
+        );
+        return res.comment;
+      }
+    }
+
     const newComment = {
       id: `c-${Date.now()}`,
       author: (author || "Anonymous Reader").trim(),
@@ -259,9 +444,10 @@ export function LettersProvider({ children }) {
           : item
       )
     );
+    return newComment;
   };
 
-  const addSubscriber = (email) => {
+  const addSubscriber = async (email) => {
     const cleaned = String(email || "").trim().toLowerCase();
     if (!cleaned || !cleaned.includes("@")) {
       return { ok: false, message: "Please enter a valid email address." };
@@ -274,6 +460,22 @@ export function LettersProvider({ children }) {
         message: "Admin access revealed — click Admin to sign in.",
       };
     }
+
+    if (isDbConnected) {
+      try {
+        const res = await api.subscribe(cleaned);
+        if (res.subscriber && !res.already) {
+          setSubscribers((prev) => [res.subscriber, ...prev]);
+        }
+        return res;
+      } catch (err) {
+        return {
+          ok: false,
+          message: err.message || "Could not subscribe right now.",
+        };
+      }
+    }
+
     if (subscribers.some((s) => s.email.toLowerCase() === cleaned)) {
       return { ok: true, already: true, message: "You are already subscribed." };
     }
@@ -286,22 +488,51 @@ export function LettersProvider({ children }) {
     return { ok: true, message: "Welcome aboard! You're subscribed to Letters." };
   };
 
-  const removeSubscriber = (id) => {
+  const removeSubscriber = async (id) => {
+    if (isDbConnected) {
+      await api.deleteSubscriber(id);
+    }
     setSubscribers((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const addCategory = (name) => {
+  const addCategory = async (name) => {
     const cleaned = String(name || "").trim();
     if (!cleaned) return false;
     if (categories.some((c) => c.toLowerCase() === cleaned.toLowerCase())) {
       return false;
     }
+    if (isDbConnected) {
+      const res = await api.addCategory(cleaned);
+      if (Array.isArray(res.categories)) {
+        setCategories(res.categories);
+      }
+      return Boolean(res.ok);
+    }
     setCategories((prev) => [...prev, cleaned]);
     return true;
   };
 
-  const removeCategory = (name) => {
+  const removeCategory = async (name) => {
+    if (isDbConnected) {
+      const res = await api.deleteCategory(name);
+      if (Array.isArray(res.categories)) {
+        setCategories(res.categories);
+      }
+      return;
+    }
     setCategories((prev) => prev.filter((c) => c !== name));
+  };
+
+  const seedDatabase = async () => {
+    const res = await api.seedDatabase();
+    if (Array.isArray(res.letters)) {
+      setLetters(res.letters);
+    }
+    const subRes = await api.getSubscribers().catch(() => null);
+    if (subRes && Array.isArray(subRes.subscribers)) {
+      setSubscribers(subRes.subscribers);
+    }
+    return res;
   };
 
   const importLettersJson = (jsonArray) => {
@@ -326,11 +557,15 @@ export function LettersProvider({ children }) {
         subscribers,
         categories,
         likedIds,
+        backendStatus,
+        isDbConnected,
         isAdminLoggedIn,
         isAdminRevealed,
         revealAdmin,
         loginAdmin,
+        verifyAdminPasscode,
         logoutAdmin,
+        uploadCoverImage,
         addLetter,
         updateLetter,
         deleteLetter,
@@ -344,6 +579,7 @@ export function LettersProvider({ children }) {
         removeSubscriber,
         addCategory,
         removeCategory,
+        seedDatabase,
         importLettersJson,
         resetToDefaults,
       }}

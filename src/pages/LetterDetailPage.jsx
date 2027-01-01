@@ -87,11 +87,15 @@ export default function LetterDetailPage() {
     }
   };
 
-  const handleCommentSubmit = (e) => {
+  const handleCommentSubmit = async (e) => {
     e.preventDefault();
     if (!commentText.trim()) return;
-    addComment(letter.id, commentAuthor, commentText);
-    setCommentText("");
+    try {
+      await addComment(letter.id, commentAuthor, commentText);
+      setCommentText("");
+    } catch {
+      // Keep input text if request fails
+    }
   };
 
   return (

@@ -44,8 +44,6 @@ import {
 import MarkdownRenderer from "../component/letters/MarkdownRenderer";
 import myimage from "../assets/images/myimages.png";
 
-const ADMIN_PASSCODE = import.meta.env.VITE_ADMIN_PASSWORD || "shashi2026";
-
 const EMPTY_FORM = (defaultCategory) => ({
   id: null,
   title: "",
@@ -57,6 +55,7 @@ const EMPTY_FORM = (defaultCategory) => ({
   date: new Date().toISOString().slice(0, 10),
   readTime: "",
   coverImage: COVER_PRESETS[0].url,
+  coverPublicId: "",
   isFeatured: false,
   isPopular: false,
   status: "published",
@@ -102,14 +101,22 @@ export default function AdminDashboard() {
     removeCategory,
     importLettersJson,
     resetToDefaults,
+    backendStatus,
+    isDbConnected,
     isAdminLoggedIn: isUnlocked,
-    loginAdmin,
+    verifyAdminPasscode,
     logoutAdmin,
+    uploadCoverImage,
+    seedDatabase,
   } = useLetters();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [passcodeInput, setPasscodeInput] = useState("");
   const [authError, setAuthError] = useState("");
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingCover, setIsUploadingCover] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
 
   const [activeTab, setActiveTab] = useState("articles"); // articles | editor | subscribers | settings
   const [form, setForm] = useState(() => EMPTY_FORM(categories[0]));
@@ -192,13 +199,18 @@ export default function AdminDashboard() {
     });
   }, [letters, searchQuery, statusFilter]);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (passcodeInput.trim() === ADMIN_PASSCODE) {
-      loginAdmin();
-      setAuthError("");
-    } else {
-      setAuthError("Incorrect passcode. Try again.");
+    setIsLoggingIn(true);
+    try {
+      const res = await verifyAdminPasscode(passcodeInput);
+      if (res.ok) {
+        setAuthError("");
+      } else {
+        setAuthError(res.error || "Incorrect passcode. Try again.");
+      }
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -227,6 +239,7 @@ export default function AdminDashboard() {
       date: article.date || new Date().toISOString().slice(0, 10),
       readTime: article.readTime || "",
       coverImage: article.coverImage || "",
+      coverPublicId: article.coverPublicId || "",
       isFeatured: Boolean(article.isFeatured),
       isPopular: Boolean(article.isPopular),
       status: article.status || "published",
@@ -240,7 +253,7 @@ export default function AdminDashboard() {
     setActiveTab("editor");
   };
 
-  const handleSaveArticle = (targetStatus) => {
+  const handleSaveArticle = async (targetStatus) => {
     if (!form.title.trim()) {
       showToast("Please add an article title.", "error");
       return;
@@ -257,23 +270,40 @@ export default function AdminDashboard() {
       readTime: form.readTime.trim() || estimateReadTime(form.content),
     };
 
-    if (form.id) {
-      updateLetter(form.id, payload);
-      showToast(
-        payload.status === "draft"
-          ? "Draft updated successfully."
-          : "Article updated & published!"
-      );
-    } else {
-      const created = addLetter(payload);
-      setForm((prev) => ({ ...prev, id: created.id, slug: created.slug }));
-      showToast(
-        payload.status === "draft"
-          ? "Saved to drafts."
-          : "New article published to Letters!"
-      );
+    setIsSaving(true);
+    try {
+      if (form.id) {
+        await updateLetter(form.id, payload);
+        showToast(
+          payload.status === "draft"
+            ? "Draft updated successfully."
+            : isDbConnected
+            ? "Article updated in TiDB!"
+            : "Article updated & published!"
+        );
+      } else {
+        const created = await addLetter(payload);
+        if (created) {
+          setForm((prev) => ({
+            ...prev,
+            id: created.id,
+            slug: created.slug,
+          }));
+        }
+        showToast(
+          payload.status === "draft"
+            ? "Saved to drafts."
+            : isDbConnected
+            ? "New article saved to TiDB!"
+            : "New article published to Letters!"
+        );
+      }
+      setActiveTab("articles");
+    } catch (err) {
+      showToast(err.message || "Failed to save article.", "error");
+    } finally {
+      setIsSaving(false);
     }
-    setActiveTab("articles");
   };
 
   // Insert markdown snippet at cursor position
@@ -326,18 +356,29 @@ export default function AdminDashboard() {
     }
   };
 
-  // Upload cover image file
+  // Upload cover image file (sends to Cloudinary via /api/upload when configured)
   const handleCoverUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setIsUploadingCover(true);
     try {
       const dataUrl = await resizeImageToDataUrl(file);
-      setForm((prev) => ({ ...prev, coverImage: dataUrl }));
-      setCoverUrlInput("");
-      showToast("Cover image uploaded.");
-    } catch {
-      showToast("Could not process image file.", "error");
+      const uploaded = await uploadCoverImage(dataUrl);
+      setForm((prev) => ({
+        ...prev,
+        coverImage: uploaded.url,
+        coverPublicId: uploaded.publicId || "",
+      }));
+      setCoverUrlInput(uploaded.uploadedToCloud ? uploaded.url : "");
+      showToast(
+        uploaded.uploadedToCloud
+          ? "Photo uploaded to Cloudinary!"
+          : "Cover image loaded locally (configure Cloudinary to store in cloud)."
+      );
+    } catch (err) {
+      showToast(err.message || "Could not upload image file.", "error");
     } finally {
+      setIsUploadingCover(false);
       e.target.value = "";
     }
   };
@@ -445,16 +486,17 @@ export default function AdminDashboard() {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 hover:opacity-95 transition-opacity cursor-pointer"
+                disabled={isLoggingIn}
+                className="w-full py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
               >
-                Unlock Dashboard
+                {isLoggingIn ? "Verifying..." : "Unlock Dashboard"}
               </button>
             </form>
 
             <p className="mt-5 text-[11px] text-gray-500 leading-relaxed">
-              Default local passcode: <code className="text-gray-300">shashi2026</code>{" "}
-              (configurable via <code className="text-gray-300">VITE_ADMIN_PASSWORD</code>{" "}
-              in <code className="text-gray-300">.env</code>).
+              {backendStatus.apiAvailable
+                ? "Verified securely on the server via ADMIN_PASSWORD."
+                : "Running in local mode — add Vercel env vars for TiDB Cloud & Cloudinary."}
             </p>
           </div>
         </div>
@@ -477,8 +519,18 @@ export default function AdminDashboard() {
               <p className="oswald-400 text-lg tracking-[0.14em] uppercase text-white leading-none truncate">
                 Admin <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">/</span> Studio
               </p>
-              <p className="text-[11px] text-gray-500 hidden sm:block">
-                Manage Shashi / Letters articles
+              <p className="text-[11px] text-gray-500 hidden sm:flex items-center gap-2 mt-0.5">
+                <span
+                  className={`inline-block w-1.5 h-1.5 rounded-full ${
+                    isDbConnected ? "bg-green-400" : "bg-amber-400"
+                  }`}
+                />
+                <span>
+                  {isDbConnected ? "TiDB MySQL" : "Local"} ·{" "}
+                  {backendStatus.cloudinaryConfigured
+                    ? "Cloudinary Ready"
+                    : "Local Media"}
+                </span>
               </p>
             </div>
           </div>
@@ -1150,16 +1202,22 @@ export default function AdminDashboard() {
                 <div className="pt-2 flex flex-col gap-2.5">
                   <button
                     type="button"
+                    disabled={isSaving || isUploadingCover}
                     onClick={() => handleSaveArticle("published")}
-                    className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 hover:opacity-95 transition-opacity cursor-pointer"
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60"
                   >
                     <Save className="w-4 h-4" />
-                    {form.id ? "Update & Publish" : "Publish Article"}
+                    {isSaving
+                      ? "Saving..."
+                      : form.id
+                      ? "Update & Publish"
+                      : "Publish Article"}
                   </button>
                   <button
                     type="button"
+                    disabled={isSaving || isUploadingCover}
                     onClick={() => handleSaveArticle("draft")}
-                    className="w-full py-2.5 rounded-xl text-sm font-medium text-gray-300 bg-white/[0.05] hover:bg-white/[0.1] border border-[#2b2b2b] transition-colors cursor-pointer"
+                    className="w-full py-2.5 rounded-xl text-sm font-medium text-gray-300 bg-white/[0.05] hover:bg-white/[0.1] border border-[#2b2b2b] transition-colors cursor-pointer disabled:opacity-60"
                   >
                     Save as Draft
                   </button>
@@ -1182,10 +1240,15 @@ export default function AdminDashboard() {
                   />
                   <button
                     type="button"
+                    disabled={isUploadingCover}
                     onClick={() => coverFileInputRef.current?.click()}
-                    className="text-xs text-blue-400 hover:text-purple-400 font-medium cursor-pointer"
+                    className="text-xs text-blue-400 hover:text-purple-400 font-medium cursor-pointer disabled:opacity-50"
                   >
-                    Upload file
+                    {isUploadingCover
+                      ? "Uploading..."
+                      : backendStatus.cloudinaryConfigured
+                      ? "Upload to Cloudinary"
+                      : "Upload file"}
                   </button>
                 </div>
 
@@ -1337,15 +1400,19 @@ export default function AdminDashboard() {
               </div>
 
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   if (!newCategoryName.trim()) return;
-                  const ok = addCategory(newCategoryName);
-                  if (ok) {
-                    setNewCategoryName("");
-                    showToast("Category added.");
-                  } else {
-                    showToast("Category already exists.", "error");
+                  try {
+                    const ok = await addCategory(newCategoryName);
+                    if (ok) {
+                      setNewCategoryName("");
+                      showToast("Category added.");
+                    } else {
+                      showToast("Category already exists.", "error");
+                    }
+                  } catch (err) {
+                    showToast(err.message || "Could not add category.", "error");
                   }
                 }}
                 className="flex gap-2"
@@ -1397,13 +1464,52 @@ export default function AdminDashboard() {
                   Data & Backup
                 </h2>
                 <p className="text-xs text-gray-400 mt-1">
-                  Articles are currently stored locally in your browser via{" "}
-                  <code className="text-gray-300">localStorage</code>. Export a JSON
-                  backup anytime.
+                  {isDbConnected ? (
+                    <>
+                      Connected to <span className="text-green-400 font-medium">TiDB Cloud (MySQL)</span>
+                      {backendStatus.cloudinaryConfigured && (
+                        <> + <span className="text-blue-400 font-medium">Cloudinary</span></>
+                      )}
+                      . Export a JSON backup anytime.
+                    </>
+                  ) : (
+                    <>
+                      Currently in <span className="text-amber-300 font-medium">localStorage</span>{" "}
+                      fallback mode. Set <code className="text-gray-300">DB_HOST</code>,{" "}
+                      <code className="text-gray-300">DB_USERNAME</code>,{" "}
+                      <code className="text-gray-300">DB_PASSWORD</code>, and Cloudinary env vars in
+                      Vercel to persist in the cloud.
+                    </>
+                  )}
                 </p>
               </div>
 
               <div className="space-y-3">
+                {isDbConnected && (
+                  <button
+                    type="button"
+                    disabled={isSeeding}
+                    onClick={async () => {
+                      setIsSeeding(true);
+                      try {
+                        const res = await seedDatabase();
+                        showToast(
+                          `Seeded ${res.insertedLetters} new letters & ${res.insertedSubscribers} subscribers to TiDB.`
+                        );
+                      } catch (err) {
+                        showToast(err.message || "Seed failed.", "error");
+                      } finally {
+                        setIsSeeding(false);
+                      }
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium text-white bg-gradient-to-r from-blue-500/80 to-purple-500/80 hover:from-blue-500 hover:to-purple-500 border border-white/10 transition-all cursor-pointer disabled:opacity-60"
+                  >
+                    <Upload className="w-4 h-4" />
+                    {isSeeding
+                      ? "Seeding TiDB..."
+                      : "Seed Dummy Articles to TiDB Cloud"}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleExportJson}

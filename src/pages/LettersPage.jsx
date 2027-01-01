@@ -108,9 +108,9 @@ export default function LettersPage() {
     });
   };
 
-  const handleSubscribeSubmit = (e) => {
+  const handleSubscribeSubmit = async (e) => {
     e.preventDefault();
-    const res = addSubscriber(subscribeEmail);
+    const res = await addSubscriber(subscribeEmail);
     setSubscribeFeedback(res);
     if (res.ok && !res.already) {
       setSubscribeEmail("");
