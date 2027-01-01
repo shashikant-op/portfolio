@@ -1,14 +1,6 @@
 import "./index.css"
 import BackgroundNoise from './background/noisybg'
 import AnimatedCursor from 'react-animated-cursor'
-import Card from './ui/card'
-import Button from "./ui/button"
-import { IoHomeOutline } from "react-icons/io5";
-import Input from "./ui/input";
-import Textarea from "./ui/textarea"
-import Profile from "./ui/profile"
-import Fancybutton from "./ui/fancy-btn"
-import { MdKeyboardDoubleArrowRight } from "react-icons/md";
 import Livetime from "./ui/live-clock"
 import Magneticwraper from "./ui/mangnetic_wraper"
 import Landingpage from "./section/landing"
@@ -20,58 +12,89 @@ import About from "./section/about"
 import Footer from "./section/footer"
 import TechStack from "./component/techstack"
 import { useEffect } from "react";
+import { Routes, Route, useLocation } from "react-router-dom";
 import AOS from 'aos';
 import 'aos/dist/aos.css';
-import Task from "./section/task"
-import DBMSRoadmap from "./section/task"
 import DBMSRoadmapLauncher from "./section/taks"
-function App() {
-useEffect(() => {
-  AOS.init({
-    duration: 800, // Animation duration
-    easing: 'ease-out-back', // Elegant easing curve
-    once: true, // Animations only run once
-  });
-}, []);
+import { LettersProvider } from "./context/LettersContext";
+import LettersPage from "./pages/LettersPage";
+import LetterDetailPage from "./pages/LetterDetailPage";
+import AdminDashboard from "./pages/AdminDashboard";
+
+function ScrollToTop() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      const el = document.querySelector(hash);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
+    window.scrollTo(0, 0);
+  }, [pathname, hash]);
+  return null;
+}
+
+function PortfolioHome() {
   return (
     <div className="w-full overflow-x-hidden">
-       <AnimatedCursor/>
-      <BackgroundNoise/>
-
       <div>
-       < Landingpage/>
-       <div className="flex items-center justify-center h-4  md:hidden z-40 pt-[-10] ">
-        <Magneticwraper>
-        <Scrolldown  placeholder={<HiArrowDown className="size-20 !font-thin" />}/>
-        </Magneticwraper>
-          
+        <Landingpage />
+        <div className="flex items-center justify-center h-4 md:hidden z-40 pt-[-10]">
+          <Magneticwraper>
+            <Scrolldown placeholder={<HiArrowDown className="size-20 !font-thin" />} />
+          </Magneticwraper>
         </div>
-         {/* live timezone */}
-
-      <div className=" relative left-35 md:left-170 lg:bottom-4 lg:right-4 z-[50] !text-4xl">
-        <Livetime city="Asia/Kolkata" />
+        {/* live timezone */}
+        <div className="relative left-35 md:left-170 lg:bottom-4 lg:right-4 z-[50] !text-4xl">
+          <Livetime city="Asia/Kolkata" />
+        </div>
+        <Feature />
+        <div className="mt-3">
+          <Project />
+        </div>
+        <div>
+          <About />
+        </div>
+        <div>
+          <TechStack />
+        </div>
+        <div className="select-none">
+          <DBMSRoadmapLauncher />
+        </div>
+        <div>
+          <Footer />
+        </div>
       </div>
-       <Feature/>
-       <div className="mt-3">
-<Project/>
-       </div>
-       <div>
-        <About/>
-       </div>
-       <div>
-        <TechStack/>
-       </div>
-       <div className="select-none">
-        <DBMSRoadmapLauncher/>
-       </div>
-       <div>
-        <Footer/>
-       </div>
-       
-      </div>
-      
     </div>
-     
+  );
+}
+
+function App() {
+  useEffect(() => {
+    AOS.init({
+      duration: 800, // Animation duration
+      easing: 'ease-out-back', // Elegant easing curve
+      once: true, // Animations only run once
+    });
+  }, []);
+
+  return (
+    <LettersProvider>
+      <div className="w-full min-h-screen">
+        <AnimatedCursor />
+        <BackgroundNoise />
+        <ScrollToTop />
+        <Routes>
+          <Route path="/" element={<PortfolioHome />} />
+          <Route path="/letters" element={<LettersPage />} />
+          <Route path="/letters/:slug" element={<LetterDetailPage />} />
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="*" element={<PortfolioHome />} />
+        </Routes>
+      </div>
+    </LettersProvider>
   )
 }
 
