@@ -11,7 +11,7 @@ createRoot(document.getElementById('root')).render(
       imageUrl=""
       dropRadius={4}
       perturbance={3}
-      resolution={2048}
+      resolution={512}
       
     >
       {() => <div className='h-full '>

@@ -26,7 +26,7 @@ export default function LettersTopBar({
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-black/80 backdrop-blur-xl border-b border-[#2b2b2b]">
+    <header className="sticky top-0 z-50 w-full bg-black/90 border-b border-[#2b2b2b]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
         {/* Left: Avatar + Back to Portfolio */}
         <div className="flex items-center gap-3 min-w-0">
